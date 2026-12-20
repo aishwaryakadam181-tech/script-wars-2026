@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CadenceLock (Lite) — Keystroke Rhythm Authenticator</title>
+  <meta name="description" content="Enroll your typing rhythm, then unlock with it. Pure vanilla HTML, CSS and JavaScript.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <p class="brand">SCRIPT_WARS.OS <span class="brand-dim">/ TASK_01</span></p>
+    <h1>CadenceLock <span class="lite">(Lite)</span></h1>
+    <p class="tagline">It is not just <em>what</em> you type, it is <em>how</em> you type it.</p>
+  </header>
+
+  <p id="boot-warning" class="boot-warning" role="alert">
+    The app script did not load. Make sure <code>index.html</code>, <code>style.css</code> and <code>script.js</code>
+    are in the <strong>same folder</strong> with exactly these names (browsers add " (1)" when you download twice), then reload.
+  </p>
+
+  <main id="main" class="grid">
+
+    <!-- ============ LEFT COLUMN: controls ============ -->
+    <div class="column">
+
+      <section class="card" aria-labelledby="mode-h">
+        <h2 id="mode-h" class="card-title">Mode</h2>
+        <fieldset class="segmented">
+          <legend class="sr-only">Choose a mode</legend>
+          <label class="seg">
+            <input type="radio" name="mode" id="mode-enroll" value="enroll" checked>
+            <span>1 · Enroll</span>
+          </label>
+          <label class="seg">
+            <input type="radio" name="mode" id="mode-verify" value="verify">
+            <span>2 · Unlock</span>
+          </label>
+        </fieldset>
+      </section>
+
+      <!-- ---------- ENROLL ---------- -->
+      <section class="card" id="panel-enroll" aria-labelledby="enroll-h">
+        <h2 id="enroll-h" class="card-title">Enroll your rhythm</h2>
+
+        <p class="help quickstart"><strong>How to start:</strong> press the green button below, then type the passphrase in the box that appears and press Enter. Do that 3 times.</p>
+
+        <form id="setup-form" autocomplete="off">
+          <label for="setup-passphrase">Choose a passphrase</label>
+          <input id="setup-passphrase" name="setup-passphrase" type="text" value="script wars 2026"
+                 minlength="6" maxlength="64" required
+                 autocomplete="off" autocapitalize="off" spellcheck="false"
+                 aria-describedby="setup-help">
+          <p id="setup-help" class="help">6 to 64 plain characters, no leading or trailing spaces. You will type it 3 times.</p>
+          <div class="row">
+            <button type="submit" class="btn btn-primary">Lock passphrase &amp; start</button>
+          </div>
+          <p id="setup-msg" class="msg" role="status"></p>
+        </form>
+
+        <div id="recording" hidden>
+          <hr class="rule">
+          <ol class="steps" id="steps" aria-label="Enrollment progress">
+            <li data-state="current" aria-current="step">Attempt 1</li>
+            <li data-state="todo">Attempt 2</li>
+            <li data-state="todo">Attempt 3</li>
+          </ol>
+
+          <p class="help">Type this exactly, then press Enter:</p>
+          <p class="target"><code id="target"></code></p>
+
+          <form id="enroll-form" autocomplete="off">
+            <label for="enroll-input">Attempt <span id="attempt-no">1</span> of 3</label>
+            <input id="enroll-input" name="enroll-input" type="text"
+                   autocomplete="off" autocapitalize="off" spellcheck="false"
+                   aria-describedby="enroll-help">
+            <p id="enroll-help" class="help">Paste is blocked. Held keys are ignored. Backspace removes its timing too.</p>
+            <div class="row">
+              <button type="submit" class="btn btn-primary">Save attempt</button>
+              <button type="button" class="btn" id="enroll-clear">Clear</button>
+              <button type="button" class="btn btn-ghost" id="enroll-restart">Start over</button>
+            </div>
+            <p id="enroll-msg" class="msg" role="status"></p>
+          </form>
+        </div>
+      </section>
+
+      <!-- ---------- VERIFY ---------- -->
+      <section class="card" id="panel-verify" aria-labelledby="verify-h" hidden>
+        <h2 id="verify-h" class="card-title">Unlock</h2>
+        <p id="profile-info" class="help"></p>
+
+        <form id="verify-form" autocomplete="off">
+          <label for="verify-input">Type your passphrase</label>
+          <input id="verify-input" name="verify-input" type="text"
+                 autocomplete="off" autocapitalize="off" spellcheck="false"
+                 aria-describedby="verify-help">
+          <p id="verify-help" class="help">Press Enter to submit. Paste is blocked.</p>
+          <div class="row">
+            <button type="submit" class="btn btn-primary">Unlock</button>
+            <button type="button" class="btn" id="verify-clear">Clear</button>
+            <button type="button" class="btn btn-ghost" id="reset-profile">Delete profile</button>
+          </div>
+          <p id="verify-msg" class="msg" role="status"></p>
+        </form>
+      </section>
+
+      <!-- ---------- SETTINGS ---------- -->
+      <section class="card" aria-labelledby="settings-h">
+        <h2 id="settings-h" class="card-title">Strictness</h2>
+
+        <div class="field">
+          <label for="tolerance">Tolerance: <output id="tolerance-value" for="tolerance">100%</output></label>
+          <input id="tolerance" type="range" min="20" max="150" step="5" value="100"
+                 aria-describedby="tolerance-help">
+          <p id="tolerance-help" class="help">
+            How far a gap may drift, as a share of the saved gap, before it scores 0.
+            Lower is stricter. Dragging it re-scores your last attempt live.
+          </p>
+        </div>
+
+        <div class="field">
+          <label class="switch">
+            <input type="checkbox" id="scoring-toggle" role="switch">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span>Normalized rhythm mode</span>
+          </label>
+          <p id="scoring-desc" class="help" aria-live="polite"></p>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ RIGHT COLUMN: results ============ -->
+    <div class="column">
+
+      <section class="card" aria-labelledby="result-h">
+        <h2 id="result-h" class="card-title">Verification result</h2>
+        <output id="result" class="result" for="verify-input" data-state="idle" aria-atomic="true">
+          <span id="result-title" class="result-title">Awaiting attempt</span>
+          <span id="result-score" class="result-score">—</span>
+          <span class="meter" id="meter" aria-hidden="true">
+            <span class="meter-fill"></span>
+            <span class="meter-threshold"></span>
+          </span>
+          <span id="result-detail" class="result-detail">Enroll a rhythm, then switch to Unlock.</span>
+        </output>
+      </section>
+
+      <section class="card" aria-labelledby="cadence-h">
+        <h2 id="cadence-h" class="card-title">Cadence bar</h2>
+        <ul class="legend" aria-label="Legend">
+          <li><span class="swatch swatch-expected"></span> Expected</li>
+          <li><span class="swatch swatch-match"></span> Actual (close)</li>
+          <li><span class="swatch swatch-close"></span> Actual (drifting)</li>
+          <li><span class="swatch swatch-miss"></span> Actual (off)</li>
+        </ul>
+        <div id="cadence" class="cadence" tabindex="0" role="img" aria-label="Cadence bar is empty"></div>
+        <p id="cadence-note" class="help" aria-live="polite"></p>
+      </section>
+
+      <section class="card" aria-labelledby="history-h">
+        <h2 id="history-h" class="card-title">Attempt history <span class="card-sub">last 5</span></h2>
+        <ol id="history-list" class="history"></ol>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Vanilla HTML · CSS · JS &nbsp;|&nbsp; timing via <code>performance.now()</code> &nbsp;|&nbsp; data stays in your browser's <code>localStorage</code></p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
